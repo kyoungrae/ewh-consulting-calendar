@@ -7,6 +7,7 @@ import {
     dayLines,
     formatBirthDate,
     bankAccountLines,
+    affiliationAddressLines,
     labelValueRow,
     receiptTable,
     loadLogoImage,
@@ -59,7 +60,7 @@ function buildReceiptSection(item, profile, logo) {
         labelValueRow('성       명\n(고유번호)', `${name}${unique}`),
         labelValueRow('생년월일', formatBirthDate(profile?.birthDate)),
         labelValueRow('핸드폰번호', profile?.tel || '-'),
-        labelValueRow('소속 및 주소', [profile?.affiliation, profile?.address].filter(Boolean).join(' / ') || '-'),
+        labelValueRow('소속 및 주소', affiliationAddressLines(profile?.affiliation, profile?.address)),
         labelValueRow('통 장 번 호', bankAccountLines(bank))
     ];
 

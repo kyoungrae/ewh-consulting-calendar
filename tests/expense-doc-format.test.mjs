@@ -9,7 +9,8 @@ import {
     periodMonthLabel,
     periodRangeLabel,
     formatBirthDate,
-    dayLines
+    dayLines,
+    affiliationAddressLines
 } from '../src/utils/expense/docCommon.js';
 import { buildEmploymentExpenseDocument } from '../src/utils/expense/employmentExpenseDoc.js';
 import {
@@ -35,6 +36,10 @@ test('employment doc helpers match sample wording', () => {
     assert.deepEqual(
         dayLines([{ dayKey: '10/12', times: ['11:00', '12:00'], count: 2 }]),
         ['10/12 – 11:00, 12:00 (2세션)']
+    );
+    assert.deepEqual(
+        affiliationAddressLines('숙명여자대학교 취업 컨설턴트', '서울시 강서구 화곡로'),
+        ['숙명여자대학교 취업 컨설턴트', '/ 서울시 강서구 화곡로']
     );
 });
 
@@ -63,7 +68,7 @@ test('employment expense document mirrors sample section structure', async () =>
     void text;
 });
 
-test('employment receipt Word is A4 with narrow margins, 12pt rows, min height', async () => {
+test('employment receipt Word is A4 with default margins, 12pt rows, min height', async () => {
     const model = parseEmploymentBudgetWorkbook(readFileSync(employmentFile));
     const doc = await buildEmploymentReceiptDocument(model, []);
     const { Packer } = await import('docx');
@@ -71,7 +76,7 @@ test('employment receipt Word is A4 with narrow margins, 12pt rows, min height',
     const zip = await JSZip.loadAsync(await Packer.toBuffer(doc));
     const xml = await zip.file('word/document.xml').async('string');
     assert.match(xml, /<w:pgSz\b[^>]*w:w="11906"[^>]*w:h="16838"/);
-    assert.match(xml, /<w:pgMar\b[^>]*w:top="567"/);
+    assert.match(xml, /<w:pgMar\b[^>]*w:top="1440"/);
     assert.match(xml, /<w:vAlign\b[^>]*w:val="center"/);
     assert.match(xml, /<w:sz\s+w:val="24"\s*\/>/);
     assert.match(xml, /<w:trHeight\b[^>]*w:val="420"/);

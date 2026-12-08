@@ -17,17 +17,18 @@ import { formatCurrency } from '../expenseFormat.js';
 export const PAGE_MARGIN = { top: 480, right: 480, bottom: 480, left: 480 };
 /** A4 (210×297mm) in twips */
 export const A4_PAGE_SIZE = { width: 11906, height: 16838 };
-/** 좁은 여백 ≈ 1cm / 0.5in */
-export const RECEIPT_MARGIN = { top: 567, right: 720, bottom: 567, left: 720 };
-export const RECEIPT_TABLE_WIDTH = 10000;
-export const RECEIPT_LABEL_WIDTH = 2600;
-export const RECEIPT_VALUE_WIDTH = 7400;
+/** Word 기본(보통) 여백 1" = 1440 twips */
+export const RECEIPT_MARGIN = { top: 1440, right: 1440, bottom: 1440, left: 1440 };
+/** A4 usable ≈ 11906 - 1440*2 = 9026 */
+export const RECEIPT_TABLE_WIDTH = 9000;
+export const RECEIPT_LABEL_WIDTH = 2400;
+export const RECEIPT_VALUE_WIDTH = 6600;
 /** 표 본문 12pt (docx half-points) */
 export const RECEIPT_FONT_SIZE = 24;
 /** 행 최소 높이 (twips). 다줄 셀은 줄 수에 맞게 더 키움 */
 export const RECEIPT_ROW_MIN_HEIGHT = 420;
 
-/** 영수증: A4 · 좁은 여백 · 세로 가운데 (1인 1페이지) */
+/** 영수증: A4 · Word 기본 여백 · 세로 가운데 (1인 1페이지) */
 export const RECEIPT_SECTION = {
     properties: {
         page: {
@@ -111,6 +112,16 @@ export function bankAccountLines(bank) {
         `계좌번호: ${bank?.account || '-'}`,
         `예 금 주: ${bank?.holder || '-'}`
     ];
+}
+
+/** 소속은 위 줄, 주소는 다음 줄에 `/ 주소` 형식 */
+export function affiliationAddressLines(affiliation, address) {
+    const org = String(affiliation || '').trim();
+    const addr = String(address || '').trim();
+    if (org && addr) return [org, `/ ${addr}`];
+    if (org) return [org];
+    if (addr) return [`/ ${addr}`];
+    return ['-'];
 }
 
 export function labelValueRow(label, value, {

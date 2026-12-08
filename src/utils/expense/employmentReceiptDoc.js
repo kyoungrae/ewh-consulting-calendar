@@ -8,6 +8,7 @@ import {
     periodRangeLabel,
     formatBirthDate,
     bankAccountLines,
+    affiliationAddressLines,
     labelValueRow,
     receiptTable,
     loadLogoImage,
@@ -91,7 +92,6 @@ function buildReceiptSection(item, profile, logo) {
     const name = profile?.name || item.displayName;
     const unique = profile?.uniqueNumber ? ` (${profile.uniqueNumber})` : '';
     const nameLine = `${name}${unique}`;
-    const affiliationAddress = [profile?.affiliation, profile?.address].filter(Boolean).join(' / ') || '-';
     const warning = !profile
         ? [new Paragraph({
             spacing: { after: 80 },
@@ -112,7 +112,7 @@ function buildReceiptSection(item, profile, logo) {
         labelValueRow('성       명\n(고유번호)', nameLine),
         labelValueRow('생년월일', formatBirthDate(profile?.birthDate)),
         labelValueRow('핸드폰번호', profile?.tel || '-'),
-        labelValueRow('소속 및 주소', affiliationAddress),
+        labelValueRow('소속 및 주소', affiliationAddressLines(profile?.affiliation, profile?.address)),
         labelValueRow('통 장 번 호', bankAccountLines(bank))
     ];
 

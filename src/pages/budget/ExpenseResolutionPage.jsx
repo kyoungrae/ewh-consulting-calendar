@@ -21,7 +21,7 @@ import {
     blocksToItems as employmentReceiptBlocksToItems,
     CORRECTION_PLACE
 } from '../../utils/expense/employmentReceiptDoc.js';
-import { dayLines, moneyLine, formatBirthDate } from '../../utils/expense/docCommon.js';
+import { dayLines, moneyLine, formatBirthDate, affiliationAddressLines } from '../../utils/expense/docCommon.js';
 import { formatCurrency } from '../../utils/expenseFormat.js';
 import ewhaLogo from '../../assets/ewha-career-logo.png';
 
@@ -312,7 +312,7 @@ export default function ExpenseResolutionPage() {
             place: profile?.placeInterview || profile?.place || '온라인 ZOOM',
             birthDate: formatBirthDate(profile?.birthDate),
             tel: profile?.tel || '-',
-            affiliationAddress: [profile?.affiliation, profile?.address].filter(Boolean).join(' / ') || '-'
+            affiliationAddress: affiliationAddressLines(profile?.affiliation, profile?.address)
         };
     }), [careerBlocks, mastersByName]);
 
@@ -332,7 +332,7 @@ export default function ExpenseResolutionPage() {
                     : (profile?.placeInterview || profile?.place || '온라인 ZOOM'),
                 birthDate: formatBirthDate(profile?.birthDate),
                 tel: profile?.tel || '-',
-                affiliationAddress: [profile?.affiliation, profile?.address].filter(Boolean).join(' / ') || '-'
+                affiliationAddress: affiliationAddressLines(profile?.affiliation, profile?.address)
             };
         })
     ), [employmentModel, mastersByName]);
