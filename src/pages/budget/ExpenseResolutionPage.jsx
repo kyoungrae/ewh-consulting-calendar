@@ -148,9 +148,11 @@ function ReceiptPage({ item, programLabel, pageIndex, totalPages }) {
             >
                 {pageIndex + 1} / {totalPages}장
             </div>
-            <div style={{ textAlign: 'center', marginBottom: 22 }}>
-                <div style={{ fontFamily: "'HY견고딕', 'Malgun Gothic', sans-serif", fontWeight: 700, fontSize: 18, color: '#0f172a' }}>{programLabel}</div>
-                <div style={{ fontFamily: "'HY견고딕', 'Malgun Gothic', sans-serif", fontWeight: 700, fontSize: 18, color: '#0f172a', marginTop: 4 }}>강사비 지급내역</div>
+            <div style={{ textAlign: 'center', marginBottom: 18 }}>
+                <div style={{ fontFamily: "'HY견고딕', 'Malgun Gothic', sans-serif", fontWeight: 700, fontSize: 18, color: '#0f172a', lineHeight: 1.5 }}>{programLabel}</div>
+                <div style={{ height: 18 }} aria-hidden="true" />
+                <div style={{ fontFamily: "'HY견고딕', 'Malgun Gothic', sans-serif", fontWeight: 700, fontSize: 18, color: '#0f172a', lineHeight: 1.5 }}>강사비 지급내역</div>
+                <div style={{ height: 18 }} aria-hidden="true" />
             </div>
             {!item.profile ? (
                 <div style={{

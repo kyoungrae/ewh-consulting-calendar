@@ -68,14 +68,24 @@ export function p(text, opts = {}) {
 }
 
 /** [진로/취업컨설팅] · 강사비 지급내역 제목 줄 */
-export function receiptTitle(text, { after = 40 } = {}) {
+export function receiptTitle(text, { after = 200 } = {}) {
     return p(text, {
         bold: true,
         size: RECEIPT_TITLE_SIZE,
         font: RECEIPT_TITLE_FONT,
         align: AlignmentType.CENTER,
-        spacing: { after }
+        spacing: { after, line: 360, lineRule: 'auto' }
     });
+}
+
+/**
+ * 샘플 간격: [프로그램] 한 줄 → 약 1줄 공백 → 강사비 지급내역 → 약 1줄 공백 → 표
+ */
+export function receiptHeading(programBracket) {
+    return [
+        receiptTitle(programBracket, { after: 200 }),
+        receiptTitle('강사비 지급내역', { after: 200 })
+    ];
 }
 
 /** detail: 총7세션*세션당80,000원= 560,000원 / receipt: 총 7세션*세션당 80,000원= 560,000원 */
