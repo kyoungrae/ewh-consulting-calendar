@@ -11,6 +11,7 @@ import {
     validateConsultingFeeRows
 } from '../../utils/consultingFeeRows';
 import { useAuth } from '../../contexts/AuthContext';
+import { formatBankAccount, joinBankAccount } from '../../utils/expense/consultantMaster.js';
 import {
     Plus,
     Edit2,
@@ -22,6 +23,18 @@ import {
     Banknote,
     ArrowLeft
 } from 'lucide-react';
+
+function bankFieldsFromStored(bankAccount, fallbackName = '') {
+    const parsed = formatBankAccount(bankAccount);
+    const bank = parsed.bank === '-' ? '' : parsed.bank;
+    const account = parsed.account === '-' ? '' : parsed.account;
+    const holderRaw = parsed.holder === '-' ? '' : parsed.holder;
+    return {
+        bankName: bank,
+        bankNumber: account,
+        bankHolder: holderRaw || fallbackName || ''
+    };
+}
 
 function formatConsultantFeeSummary(user) {
     if (!user || user.role !== 'consultant') return '—';
@@ -60,7 +73,9 @@ export default function UsersPage() {
         birthDate: '',
         affiliation: '',
         address: '',
-        bankAccount: '',
+        bankName: '',
+        bankNumber: '',
+        bankHolder: '',
         placeInterview: ''
     };
 
@@ -87,16 +102,19 @@ export default function UsersPage() {
         birthDate: '',
         affiliation: '',
         address: '',
-        bankAccount: '',
+        bankName: '',
+        bankNumber: '',
+        bankHolder: '',
         placeInterview: ''
     });
 
     // 수정 모달 열기
     const openEditModal = (user) => {
         setEditingUser(user);
+        const name = user.name || '';
         setEditForm({
             userId: user.userId || '',
-            name: user.name || '',
+            name,
             tel: user.tel || '',
             role: user.role || 'consultant',
             status: user.status || 'pending',
@@ -105,7 +123,7 @@ export default function UsersPage() {
             birthDate: user.birthDate || '',
             affiliation: user.affiliation || '',
             address: user.address || '',
-            bankAccount: user.bankAccount || '',
+            ...bankFieldsFromStored(user.bankAccount, name),
             placeInterview: user.placeInterview || user.place || ''
         });
         setEditConsultingFeeRows(payloadToConsultingFeeRows(user));
@@ -131,7 +149,11 @@ export default function UsersPage() {
                 birthDate: newUserForm.birthDate,
                 affiliation: newUserForm.affiliation,
                 address: newUserForm.address,
-                bankAccount: newUserForm.bankAccount,
+                bankAccount: joinBankAccount({
+                    bank: newUserForm.bankName,
+                    account: newUserForm.bankNumber,
+                    holder: newUserForm.bankHolder || newUserForm.name
+                }),
                 placeInterview: newUserForm.placeInterview,
                 // 구 place 필드는 면접 장소로 맞춰 둠 (하위 호환). 서면첨삭 장소는 항상 '온라인 접수'.
                 place: newUserForm.placeInterview || '',
@@ -175,6 +197,14 @@ export default function UsersPage() {
         try {
             // 비밀번호 검증과 해시 저장은 관리자 API에서 처리한다.
             const updateData = { ...editForm };
+            updateData.bankAccount = joinBankAccount({
+                bank: editForm.bankName,
+                account: editForm.bankNumber,
+                holder: editForm.bankHolder || editForm.name
+            });
+            delete updateData.bankName;
+            delete updateData.bankNumber;
+            delete updateData.bankHolder;
 
             // 비밀번호가 비어있으면 데이터에서 제거 (변경하지 않음)
             if (!updateData.password) {
@@ -612,7 +642,15 @@ export default function UsersPage() {
                                     type="text"
                                     className="form-input"
                                     value={editForm.name}
-                                    onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                                    onChange={(e) => {
+                                        const name = e.target.value;
+                                        const syncHolder = !editForm.bankHolder || editForm.bankHolder === editForm.name;
+                                        setEditForm({
+                                            ...editForm,
+                                            name,
+                                            ...(syncHolder ? { bankHolder: name } : {})
+                                        });
+                                    }}
                                     required
                                 />
                             </div>
@@ -651,8 +689,31 @@ export default function UsersPage() {
                                         <input className="form-input" value={editForm.address} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} />
                                     </div>
                                     <div className="form-group mb-0">
-                                        <label className="form-label">통장 (은행·계좌·예금주)</label>
-                                        <input className="form-input" placeholder="국민·123-456·홍길동" value={editForm.bankAccount} onChange={(e) => setEditForm({ ...editForm, bankAccount: e.target.value })} />
+                                        <label className="form-label">통장 정보</label>
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                            <input
+                                                className="form-input"
+                                                placeholder="은행명"
+                                                value={editForm.bankName}
+                                                onChange={(e) => setEditForm({ ...editForm, bankName: e.target.value })}
+                                                autoComplete="off"
+                                            />
+                                            <input
+                                                className="form-input"
+                                                placeholder="계좌번호"
+                                                value={editForm.bankNumber}
+                                                onChange={(e) => setEditForm({ ...editForm, bankNumber: e.target.value })}
+                                                autoComplete="off"
+                                            />
+                                            <input
+                                                className="form-input"
+                                                placeholder="예금주"
+                                                value={editForm.bankHolder}
+                                                onChange={(e) => setEditForm({ ...editForm, bankHolder: e.target.value })}
+                                                autoComplete="off"
+                                            />
+                                        </div>
+                                        <p className="text-xs text-emerald-800/70 mt-1">예금주는 기본으로 회원 이름을 씁니다.</p>
                                     </div>
                                     <div className="form-group mb-0">
                                         <label className="form-label">면접 장소</label>
@@ -913,7 +974,15 @@ export default function UsersPage() {
                                     className="form-input"
                                     placeholder="이름을 입력하세요"
                                     value={newUserForm.name}
-                                    onChange={(e) => setNewUserForm({ ...newUserForm, name: e.target.value })}
+                                    onChange={(e) => {
+                                        const name = e.target.value;
+                                        const syncHolder = !newUserForm.bankHolder || newUserForm.bankHolder === newUserForm.name;
+                                        setNewUserForm({
+                                            ...newUserForm,
+                                            name,
+                                            ...(syncHolder ? { bankHolder: name } : {})
+                                        });
+                                    }}
                                     required
                                 />
                             </div>
@@ -966,8 +1035,31 @@ export default function UsersPage() {
                                         <input className="form-input" value={newUserForm.address} onChange={(e) => setNewUserForm({ ...newUserForm, address: e.target.value })} />
                                     </div>
                                     <div className="form-group mb-0">
-                                        <label className="form-label">통장 (은행·계좌·예금주)</label>
-                                        <input className="form-input" placeholder="국민·123-456·홍길동" value={newUserForm.bankAccount} onChange={(e) => setNewUserForm({ ...newUserForm, bankAccount: e.target.value })} autoComplete="off" />
+                                        <label className="form-label">통장 정보</label>
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                            <input
+                                                className="form-input"
+                                                placeholder="은행명"
+                                                value={newUserForm.bankName}
+                                                onChange={(e) => setNewUserForm({ ...newUserForm, bankName: e.target.value })}
+                                                autoComplete="off"
+                                            />
+                                            <input
+                                                className="form-input"
+                                                placeholder="계좌번호"
+                                                value={newUserForm.bankNumber}
+                                                onChange={(e) => setNewUserForm({ ...newUserForm, bankNumber: e.target.value })}
+                                                autoComplete="off"
+                                            />
+                                            <input
+                                                className="form-input"
+                                                placeholder="예금주"
+                                                value={newUserForm.bankHolder}
+                                                onChange={(e) => setNewUserForm({ ...newUserForm, bankHolder: e.target.value })}
+                                                autoComplete="off"
+                                            />
+                                        </div>
+                                        <p className="text-xs text-emerald-800/70 mt-1">예금주는 기본으로 회원 이름을 씁니다.</p>
                                     </div>
                                     <div className="form-group mb-0">
                                         <label className="form-label">면접 장소</label>

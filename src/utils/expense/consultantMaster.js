@@ -99,3 +99,9 @@ export function formatBankAccount(value) {
     }
     return { bank: '-', account: text, holder: '-' };
 }
+
+/** 은행·계좌·예금주 → 저장용 한 줄 (은행·계좌·예금주) */
+export function joinBankAccount({ bank = '', account = '', holder = '' } = {}) {
+    const parts = [bank, account, holder].map((part) => String(part || '').trim()).filter(Boolean);
+    return parts.join('·');
+}
