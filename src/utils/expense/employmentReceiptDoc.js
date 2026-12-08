@@ -1,4 +1,4 @@
-import { Document, Paragraph, AlignmentType } from 'docx';
+import { Document, Paragraph } from 'docx';
 import {
     RECEIPT_SECTION,
     p,
