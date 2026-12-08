@@ -76,7 +76,7 @@ test('employment receipt Word is A4 with default margins, 12pt rows, min height'
     const zip = await JSZip.loadAsync(await Packer.toBuffer(doc));
     const xml = await zip.file('word/document.xml').async('string');
     assert.match(xml, /<w:pgSz\b[^>]*w:w="11906"[^>]*w:h="16838"/);
-    assert.match(xml, /<w:pgMar\b[^>]*w:top="1440"/);
+    assert.match(xml, /<w:pgMar\b[^>]*w:top="1701"[^>]*w:right="1440"[^>]*w:bottom="1440"[^>]*w:left="1440"/);
     assert.match(xml, /<w:vAlign\b[^>]*w:val="center"/);
     assert.match(xml, /<w:sz\s+w:val="24"\s*\/>/);
     assert.match(xml, /<w:sz\s+w:val="36"\s*\/>/);
