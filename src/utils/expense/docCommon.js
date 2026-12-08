@@ -70,7 +70,7 @@ export function p(text, opts = {}) {
 /** [진로/취업컨설팅] · 강사비 지급내역 제목 줄 */
 export function receiptTitle(text, { after = 200 } = {}) {
     return p(text, {
-        bold: true,
+        bold: false,
         size: RECEIPT_TITLE_SIZE,
         font: RECEIPT_TITLE_FONT,
         align: AlignmentType.CENTER,
