@@ -79,6 +79,9 @@ test('employment receipt Word is A4 with default margins, 12pt rows, min height'
     assert.match(xml, /<w:pgMar\b[^>]*w:top="1440"/);
     assert.match(xml, /<w:vAlign\b[^>]*w:val="center"/);
     assert.match(xml, /<w:sz\s+w:val="24"\s*\/>/);
+    assert.match(xml, /<w:sz\s+w:val="36"\s*\/>/);
+    assert.match(xml, /HY견고딕/);
+    assert.match(xml, /강사비 지급내역/);
     assert.match(xml, /<w:trHeight\b[^>]*w:val="420"/);
     assert.match(xml, /<w:trHeight\b[^>]*w:hRule="atLeast"/);
 });

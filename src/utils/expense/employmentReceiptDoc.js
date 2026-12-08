@@ -3,6 +3,7 @@ import {
     RECEIPT_SECTION,
     p,
     run,
+    receiptTitle,
     moneyLine,
     dayLines,
     periodRangeLabel,
@@ -117,8 +118,8 @@ function buildReceiptSection(item, profile, logo) {
     ];
 
     return [
-        p('[취업컨설팅]', { bold: true, size: 28, align: AlignmentType.CENTER, spacing: { after: 40 } }),
-        p('강사비 지급내역', { bold: true, size: 32, align: AlignmentType.CENTER, spacing: { after: 240 } }),
+        receiptTitle('[취업컨설팅]', { after: 40 }),
+        receiptTitle('강사비 지급내역', { after: 240 }),
         ...warning,
         receiptTable(rows),
         logoParagraph(logo)

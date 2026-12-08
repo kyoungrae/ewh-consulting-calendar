@@ -39,22 +39,42 @@ export const RECEIPT_SECTION = {
     }
 };
 export const FONT = 'Malgun Gothic';
+/** 영수증 최상단 제목: HY견고딕 18pt */
+export const RECEIPT_TITLE_FONT = 'HY견고딕';
+export const RECEIPT_TITLE_SIZE = 36; // 18pt in half-points
 
 const BORDER = { style: BorderStyle.SINGLE, size: 8, color: '000000' };
 export const BORDERS = { top: BORDER, bottom: BORDER, left: BORDER, right: BORDER };
 const NONE = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
 export const NO_BORDERS = { top: NONE, bottom: NONE, left: NONE, right: NONE };
 
-export function run(text, { bold = false, size = 22, color } = {}) {
-    return new TextRun({ text: String(text ?? ''), bold, size, font: FONT, color });
+export function run(text, { bold = false, size = 22, color, font = FONT } = {}) {
+    return new TextRun({ text: String(text ?? ''), bold, size, font, color });
 }
 
 export function p(text, opts = {}) {
-    const { bold = false, size = 22, align = AlignmentType.LEFT, spacing = { after: 80 } } = opts;
+    const {
+        bold = false,
+        size = 22,
+        align = AlignmentType.LEFT,
+        spacing = { after: 80 },
+        font = FONT
+    } = opts;
     return new Paragraph({
         alignment: align,
         spacing,
-        children: [run(text, { bold, size })]
+        children: [run(text, { bold, size, font })]
+    });
+}
+
+/** [진로/취업컨설팅] · 강사비 지급내역 제목 줄 */
+export function receiptTitle(text, { after = 40 } = {}) {
+    return p(text, {
+        bold: true,
+        size: RECEIPT_TITLE_SIZE,
+        font: RECEIPT_TITLE_FONT,
+        align: AlignmentType.CENTER,
+        spacing: { after }
     });
 }
 
