@@ -34,7 +34,10 @@ const CONTENT_ORDER = {
 /** 서면첨삭 장소는 강사별 입력이 아니라 공통 고정 */
 export const CORRECTION_PLACE = '온라인 접수';
 
-/** 출석부 블록 → 영수증 항목 (가나다·내용 순). 테스트/미리보기에서도 재사용. */
+/**
+ * 출석부 블록 → 영수증 항목.
+ * 순서: C01–C08(서류면접) 가나다 → C09(국문 첨삭) 가나다 → C10(영문 첨삭) 가나다
+ */
 export function blocksToItems(model, mastersByName) {
     const periodSchedule = periodRangeLabel(model.periodLabel);
     const items = [];
@@ -73,14 +76,14 @@ export function blocksToItems(model, mastersByName) {
             placeKey: 'correction'
         });
     }
-    // 강사 가나다순 (동일 강사는 서류면접 → 첨삭 국문 → 영문)
+    // 유형 묶음(C01–C08 → C09 → C10) 먼저, 묶음 안에서는 강사 가나다순
     return items.sort((a, b) => {
-        const byName = compareInstructorNames(
+        const byContent = (CONTENT_ORDER[a.content] ?? 9) - (CONTENT_ORDER[b.content] ?? 9);
+        if (byContent) return byContent;
+        return compareInstructorNames(
             instructorSortName(mastersByName, a.displayName, a.consultantKey),
             instructorSortName(mastersByName, b.displayName, b.consultantKey)
         );
-        if (byName) return byName;
-        return (CONTENT_ORDER[a.content] ?? 9) - (CONTENT_ORDER[b.content] ?? 9);
     });
 }
 

@@ -443,7 +443,7 @@ export default function ExpenseResolutionPage() {
                     <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a', marginBottom: 12 }}>지출결의</h2>
                     <p style={{ color: '#64748b', fontSize: 14, maxWidth: 760, lineHeight: 1.6 }}>
                         출석부 엑셀에서 지급액·강의일시를 만들고, 장소·성명·생년월일·핸드폰·소속·주소·통장은 회원관리 정보로 채웁니다.
-                        영수증은 강사 가나다순이며, 미리보기 탭에서 바로 Word를 내려받습니다.
+                        취업 영수증은 실시간(C01–C08) → 국문 첨삭(C09) → 영문 첨삭(C10) 순이며, 각 묶음 안에서는 강사 가나다순입니다.
                     </p>
                 </div>
 
@@ -582,7 +582,7 @@ export default function ExpenseResolutionPage() {
                     {previewMode === 'employment-receipt' && (
                         <>
                             <div style={{ padding: '12px 18px', color: '#64748b', fontSize: 13 }}>
-                                한 사람당 1장 · 지급액·강의일시=출석부 · 인적/계좌=회원관리 · 가나다순
+                                한 사람당 1장 · C01–C08 가나다 → C09 가나다 → C10 가나다 · 지급액·강의일시=출석부 · 인적/계좌=회원관리
                             </div>
                             <ReceiptPreview items={employmentReceiptItems} programLabel="[취업컨설팅]" />
                         </>

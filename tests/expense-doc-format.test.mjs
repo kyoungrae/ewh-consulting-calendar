@@ -103,7 +103,7 @@ test('서면첨삭 receipt uses compact payment and month-range schedule', () =>
     assert.ok(interview.scheduleLines[0].includes('–'));
 });
 
-test('employment receipts are ordered by instructor name (가나다)', () => {
+test('employment receipts are ordered interview then C09 then C10, 가나다 within each', () => {
     const masters = [
         toConsultantMaster({ name: '한 나', role: 'consultant', uniqueNumber: 'A1' }),
         toConsultantMaster({ name: '강 진', role: 'consultant', uniqueNumber: 'A2' }),
@@ -113,10 +113,42 @@ test('employment receipts are ordered by instructor name (가나다)', () => {
     const model = parseEmploymentBudgetWorkbook(readFileSync(employmentFile), masters);
     const items = blocksToItems(model, mastersByName);
     const sortKey = (item) => instructorSortName(mastersByName, item.displayName, item.consultantKey);
-    const firstOf = (name) => items.findIndex((item) => sortKey(item) === name);
-    assert.ok(firstOf('강 진') >= 0);
-    assert.ok(firstOf('김동은') >= 0);
-    assert.ok(firstOf('한 나') >= 0);
-    assert.ok(firstOf('강 진') < firstOf('김동은'));
-    assert.ok(firstOf('김동은') < firstOf('한 나'));
+
+    const interviews = items.filter((item) => item.content.includes('서류면접'));
+    const korean = items.filter((item) => item.content.includes('국문'));
+    const english = items.filter((item) => item.content.includes('영문'));
+    assert.ok(interviews.length > 0);
+    assert.ok(korean.length > 0 || english.length > 0);
+
+    // 전체 순서: 서류면접 묶음 → 국문 첨삭 → 영문 첨삭
+    const firstInterview = items.findIndex((item) => item.content.includes('서류면접'));
+    const firstKorean = items.findIndex((item) => item.content.includes('국문'));
+    const firstEnglish = items.findIndex((item) => item.content.includes('영문'));
+    assert.ok(firstInterview >= 0);
+    if (firstKorean >= 0) assert.ok(firstInterview < firstKorean);
+    if (firstEnglish >= 0 && firstKorean >= 0) assert.ok(firstKorean < firstEnglish);
+    if (firstEnglish >= 0) assert.ok(firstInterview < firstEnglish);
+
+    // 서류면접 묶음 안 가나다
+    const interviewNames = interviews.map(sortKey);
+    assert.deepEqual(interviewNames, [...interviewNames].sort((a, b) => a.localeCompare(b, 'ko')));
+    if (korean.length > 1) {
+        const names = korean.map(sortKey);
+        assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b, 'ko')));
+    }
+    if (english.length > 1) {
+        const names = english.map(sortKey);
+        assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b, 'ko')));
+    }
+
+    // 같은 강사가 면접+첨삭이면 면접이 전체 앞쪽 묶음, 첨삭은 뒤 묶음
+    const shared = interviews
+        .map(sortKey)
+        .filter((name) => korean.some((item) => sortKey(item) === name) || english.some((item) => sortKey(item) === name));
+    for (const name of shared) {
+        const interviewIdx = items.findIndex((item) => item.content.includes('서류면접') && sortKey(item) === name);
+        const correctionIdx = items.findIndex((item) => item.content.includes('서면첨삭') && sortKey(item) === name);
+        assert.ok(interviewIdx >= 0 && correctionIdx >= 0);
+        assert.ok(interviewIdx < correctionIdx);
+    }
 });
