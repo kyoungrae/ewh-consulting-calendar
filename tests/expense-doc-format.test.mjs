@@ -13,6 +13,8 @@ import {
     affiliationAddressLines
 } from '../src/utils/expense/docCommon.js';
 import { buildEmploymentExpenseDocument } from '../src/utils/expense/employmentExpenseDoc.js';
+import { parseCareerBudgetWorkbook } from '../src/utils/expense/careerBudgetParser.js';
+import { buildCareerExpenseDocument } from '../src/utils/expense/careerExpenseDoc.js';
 import {
     blocksToItems,
     buildEmploymentReceiptDocument,
@@ -26,6 +28,7 @@ import {
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const employmentFile = join(dir, 'fixtures/expense/employment-attendance-26.10.xlsx');
+const careerFile = join(dir, 'fixtures/expense/career-attendance-26.10.xlsx');
 
 test('employment doc helpers match sample wording', () => {
     assert.equal(moneyLine(7, 80000, 560000), '총7세션*세션당80,000원= 560,000원');
@@ -94,6 +97,33 @@ test('employment expense document mirrors sample section structure', async () =>
     assert.match(xml, /<w:jc\b[^>]*w:val="center"/);
     assert.match(xml, /w:val="restart"/);
     void text;
+});
+
+test('career expense document uses same fee-criteria remarks and centered table', async () => {
+    const model = parseCareerBudgetWorkbook(readFileSync(careerFile));
+    assert.equal(
+        model.rateCriteria.find((row) => row.name.includes('김나영'))?.remark,
+        '진로취업중점'
+    );
+    assert.equal(
+        model.rateCriteria.find((row) => row.name.includes('신민이'))?.remark,
+        '진로취업중점'
+    );
+    assert.equal(
+        model.rateCriteria.find((row) => row.name.includes('장신혜'))?.remark,
+        '서류면접(일반)/인개원경력10년이상'
+    );
+
+    const doc = buildCareerExpenseDocument(model, { programName: '혁신' });
+    const { Packer } = await import('docx');
+    const JSZip = (await import('jszip')).default;
+    const zip = await JSZip.loadAsync(await Packer.toBuffer(doc));
+    const xml = await zip.file('word/document.xml').async('string');
+    assert.match(xml, /진로컨설팅 강사비 \(26년 10월\) 지급에 관한 사항입니다/);
+    assert.match(xml, /강사별 강사비 지급 기준/);
+    assert.match(xml, /진로취업중점/);
+    assert.match(xml, /서류면접\(일반\)\/인개원경력10년이상/);
+    assert.match(xml, /<w:jc\b[^>]*w:val="center"/);
 });
 
 test('employment receipt Word is A4 with default margins, 12pt rows, min height', async () => {

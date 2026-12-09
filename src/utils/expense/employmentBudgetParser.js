@@ -14,8 +14,8 @@ import {
 import { indexConsultantMasters } from './consultantMaster.js';
 import {
     feeCriteriaNameKey,
-    resolveFeeCriteriaDisplayName,
-    resolveFeeCriteriaRemark
+    sortFeeCriteriaRows,
+    toFeeCriteriaRow
 } from './employmentFeeCriteria.js';
 
 const ATTENDANCE_ALIASES = {
@@ -128,14 +128,11 @@ export function parseEmploymentBudgetWorkbook(buffer, masters = []) {
         for (const payment of payments.values()) {
             const master = mastersByName.get(normalizeName(payment.displayName))
                 || mastersByName.get(feeCriteriaNameKey(payment.displayName));
-            const rawName = master?.name || payment.displayName;
-            const rate = payment.rate;
-            const fallback = master?.remark || defaultRemark;
-            rateCriteria.push({
-                name: resolveFeeCriteriaDisplayName(rawName),
-                rate,
-                remark: resolveFeeCriteriaRemark(rawName, rate, fallback)
-            });
+            rateCriteria.push(toFeeCriteriaRow({
+                name: master?.name || payment.displayName,
+                rate: payment.rate,
+                fallbackRemark: master?.remark || defaultRemark
+            }));
         }
     };
     pushCriteria(buckets.interview.payments, '서류면접(일반)');
@@ -151,23 +148,17 @@ export function parseEmploymentBudgetWorkbook(buffer, masters = []) {
         const key = feeCriteriaNameKey(payment.displayName);
         const master = mastersByName.get(normalizeName(payment.displayName))
             || mastersByName.get(key);
-        const rawName = master?.name || payment.displayName;
         const rate = payment.rate;
-        const fallback = master?.remark
-            || correctionLangByName.get(key)
-            || (rate >= 25000 ? '서면첨삭(영문)' : '서면첨삭(국문)');
-        rateCriteria.push({
-            name: resolveFeeCriteriaDisplayName(rawName),
+        rateCriteria.push(toFeeCriteriaRow({
+            name: master?.name || payment.displayName,
             rate,
-            remark: resolveFeeCriteriaRemark(rawName, rate, fallback)
-        });
+            fallbackRemark: master?.remark
+                || correctionLangByName.get(key)
+                || (rate >= 25000 ? '서면첨삭(영문)' : '서면첨삭(국문)')
+        }));
     }
 
-    rateCriteria.sort((a, b) => {
-        const nameCmp = feeCriteriaNameKey(a.name).localeCompare(feeCriteriaNameKey(b.name), 'ko');
-        if (nameCmp !== 0) return nameCmp;
-        return (Number(b.rate) || 0) - (Number(a.rate) || 0);
-    });
+    const sortedRateCriteria = sortFeeCriteriaRows(rateCriteria);
 
     const all = [...interviewBlocks, ...correctionKorean, ...correctionEnglish];
     return {
@@ -179,7 +170,7 @@ export function parseEmploymentBudgetWorkbook(buffer, masters = []) {
             korean: correctionKorean,
             english: correctionEnglish
         },
-        rateCriteria,
+        rateCriteria: sortedRateCriteria,
         sessionCount: all.reduce((sum, block) => sum + block.sessionCount, 0),
         totalAmount: all.reduce((sum, block) => sum + block.amount, 0)
     };

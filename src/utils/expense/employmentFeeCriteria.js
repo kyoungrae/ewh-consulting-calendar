@@ -53,4 +53,22 @@ export function resolveFeeCriteriaDisplayName(name) {
     return displayByName.get(key) || name;
 }
 
+export function sortFeeCriteriaRows(rows) {
+    return [...rows].sort((a, b) => {
+        const nameCmp = feeCriteriaNameKey(a.name).localeCompare(feeCriteriaNameKey(b.name), 'ko');
+        if (nameCmp !== 0) return nameCmp;
+        return (Number(b.rate) || 0) - (Number(a.rate) || 0);
+    });
+}
+
+export function toFeeCriteriaRow({ name, rate, fallbackRemark = '' }) {
+    const rawName = name || '';
+    const rateNum = Number(rate) || 0;
+    return {
+        name: resolveFeeCriteriaDisplayName(rawName),
+        rate: rateNum,
+        remark: resolveFeeCriteriaRemark(rawName, rateNum, fallbackRemark)
+    };
+}
+
 export { FEE_CRITERIA_ROWS };
