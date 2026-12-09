@@ -71,4 +71,13 @@ export function toFeeCriteriaRow({ name, rate, fallbackRemark = '' }) {
     };
 }
 
+/** 상세내용 「강사별 강사비 지급 기준」고정 명단 (월별 출석 유무와 무관) */
+export function fixedFeeCriteriaRows() {
+    return FEE_CRITERIA_ROWS.map((row) => ({
+        name: row.displayName,
+        rate: row.rate,
+        remark: row.remark
+    }));
+}
+
 export { FEE_CRITERIA_ROWS };

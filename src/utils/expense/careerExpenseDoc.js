@@ -6,10 +6,12 @@ import {
     moneyLine,
     dayLines,
     periodMonthLabel,
+    detailIntroParagraph,
     blobDownload,
     fileStamp
 } from './docCommon.js';
 import { buildFeeCriteriaTable } from './feeCriteriaTable.js';
+import { fixedFeeCriteriaRows } from './employmentFeeCriteria.js';
 
 function blockParagraphs(block, index) {
     const nodes = [
@@ -30,24 +32,18 @@ function blockParagraphs(block, index) {
 
 export function buildCareerExpenseDocument(model, { programName = '혁신' } = {}) {
     const monthLabel = periodMonthLabel(model.periodLabel);
-    const criteriaRows = (model.rateCriteria?.length
-        ? model.rateCriteria
-        : (model.interviewBlocks || []).map((block) => ({
-            name: block.displayName,
-            rate: block.rate,
-            remark: block.remark || '진로개발'
-        })));
     const children = [
-        p(`[${programName}][진로컨설팅] 진로컨설팅 강사비 (${monthLabel}) 지급에 관한 사항입니다.`, {
-            size: 22,
-            spacing: { after: 160 }
-        }),
+        detailIntroParagraph(
+            `[${programName}][진로컨설팅] 진로컨설팅 강사비 (`,
+            monthLabel,
+            ') 지급에 관한 사항입니다.'
+        ),
         p('※ 강사별 강사비 지급 기준', { bold: true, size: 20, spacing: { after: 40 } }),
         p(' (2026 인재개발원 강사료 및 인건비 기준 책정(안) 내에서 인재개발원 컨설팅 경력 및 구분을 고려하여 산정)', {
             size: 16,
             spacing: { after: 120 }
         }),
-        ...buildFeeCriteriaTable(criteriaRows),
+        ...buildFeeCriteriaTable(fixedFeeCriteriaRows()),
         p('[진로개발 컨설팅]', { bold: true, size: 24, spacing: { before: 240, after: 100 } })
     ];
 

@@ -7,10 +7,12 @@ import {
     dayLines,
     periodMonthLabel,
     periodRangeLabel,
+    detailIntroParagraph,
     blobDownload,
     fileStamp
 } from './docCommon.js';
 import { buildFeeCriteriaTable } from './feeCriteriaTable.js';
+import { fixedFeeCriteriaRows } from './employmentFeeCriteria.js';
 
 function blockParagraphs(block, index, { includeDays = true } = {}) {
     const nodes = [
@@ -35,16 +37,17 @@ export function buildEmploymentExpenseDocument(model, { programName = '혁신' }
     const monthLabel = periodMonthLabel(model.periodLabel);
     const rangeLabel = periodRangeLabel(model.periodLabel).replace(/\s/g, '');
     const children = [
-        p(`[${programName}][취업컨설팅] 취업컨설팅 강사비 (${monthLabel}) 지급에 관한 사항입니다.`, {
-            size: 22,
-            spacing: { after: 160 }
-        }),
+        detailIntroParagraph(
+            `[${programName}][취업컨설팅] 취업컨설팅 강사비 (`,
+            monthLabel,
+            ') 지급에 관한 사항입니다.'
+        ),
         p('※ 강사별 강사비 지급 기준', { bold: true, size: 20, spacing: { after: 40 } }),
         p(' (2026 인재개발원 강사료 및 인건비 기준 책정(안) 내에서 인재개발원 컨설팅 경력 및 구분을 고려하여 산정)', {
             size: 16,
             spacing: { after: 120 }
         }),
-        ...buildFeeCriteriaTable(model.rateCriteria || []),
+        ...buildFeeCriteriaTable(fixedFeeCriteriaRows()),
         p('[서류면접 컨설팅]', { bold: true, size: 24, spacing: { before: 240, after: 100 } })
     ];
 

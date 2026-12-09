@@ -15,6 +15,7 @@ import {
 import { buildEmploymentExpenseDocument } from '../src/utils/expense/employmentExpenseDoc.js';
 import { parseCareerBudgetWorkbook } from '../src/utils/expense/careerBudgetParser.js';
 import { buildCareerExpenseDocument } from '../src/utils/expense/careerExpenseDoc.js';
+import { fixedFeeCriteriaRows } from '../src/utils/expense/employmentFeeCriteria.js';
 import {
     blocksToItems,
     buildEmploymentReceiptDocument,
@@ -75,7 +76,19 @@ test('employment expense document mirrors sample section structure', async () =>
     assert.equal(model.rateCriteria[sungIndex + 1]?.name, model.rateCriteria[sungIndex].name);
     assert.equal(model.rateCriteria[sungIndex + 1]?.rate, 25000);
 
+    const fixed = fixedFeeCriteriaRows();
+    assert.equal(fixed.length, 24);
+    assert.ok(fixed.some((row) => row.name === '강은서'));
+    assert.ok(fixed.some((row) => row.name === '범하나' && row.rate === 70000));
+    assert.ok(fixed.some((row) => row.name === '범하나' && row.rate === 20000));
+
     const doc = buildEmploymentExpenseDocument(model, { programName: '혁신' });
+    const emptyDoc = buildEmploymentExpenseDocument({
+        periodLabel: '26.10',
+        interviewBlocks: [],
+        correctionBlocks: { korean: [], english: [] },
+        rateCriteria: []
+    }, { programName: '혁신' });
     const { Packer } = await import('docx');
     const buffer = await Packer.toBuffer(doc);
     const text = buffer.toString('utf8');
@@ -84,10 +97,16 @@ test('employment expense document mirrors sample section structure', async () =>
     const JSZip = (await import('jszip')).default;
     const zip = await JSZip.loadAsync(buffer);
     const xml = await zip.file('word/document.xml').async('string');
-    assert.match(xml, /취업컨설팅 강사비 \(26년 10월\) 지급에 관한 사항입니다/);
+    assert.match(xml, /취업컨설팅 강사비 \(/);
+    assert.match(xml, /26년 10월/);
+    assert.match(xml, /지급에 관한 사항입니다/);
+    assert.match(xml, /<w:b\b[^/]*\/>[\s\S]{0,120}26년 10월/);
     assert.match(xml, /강사별 강사비 지급 기준/);
     assert.match(xml, /서류면접\(일반\)\/인개원경력10년이상/);
     assert.match(xml, /서류면접\(외국계\)\/\(경력 10년미만\)/);
+    assert.match(xml, /강은서/);
+    assert.match(xml, /범하나/);
+    assert.match(xml, /김나영/);
     assert.match(xml, /서류면접 컨설팅/);
     assert.match(xml, /서면첨삭\] 26년10\/1~10\/31/);
     assert.match(xml, /총7세션\*세션당80,000원= 560,000원/);
@@ -96,33 +115,29 @@ test('employment expense document mirrors sample section structure', async () =>
     assert.match(xml, /총17세션\*세션당20,000원= 340,000원/);
     assert.match(xml, /<w:jc\b[^>]*w:val="center"/);
     assert.match(xml, /w:val="restart"/);
+
+    const emptyXml = await (await JSZip.loadAsync(await Packer.toBuffer(emptyDoc)))
+        .file('word/document.xml').async('string');
+    assert.match(emptyXml, /강은서/);
+    assert.match(emptyXml, /범하나/);
+    assert.match(emptyXml, /한 나/);
     void text;
 });
 
-test('career expense document uses same fee-criteria remarks and centered table', async () => {
+test('career expense document uses fixed fee-criteria table and bold month', async () => {
     const model = parseCareerBudgetWorkbook(readFileSync(careerFile));
-    assert.equal(
-        model.rateCriteria.find((row) => row.name.includes('김나영'))?.remark,
-        '진로취업중점'
-    );
-    assert.equal(
-        model.rateCriteria.find((row) => row.name.includes('신민이'))?.remark,
-        '진로취업중점'
-    );
-    assert.equal(
-        model.rateCriteria.find((row) => row.name.includes('장신혜'))?.remark,
-        '서류면접(일반)/인개원경력10년이상'
-    );
-
     const doc = buildCareerExpenseDocument(model, { programName: '혁신' });
     const { Packer } = await import('docx');
     const JSZip = (await import('jszip')).default;
     const zip = await JSZip.loadAsync(await Packer.toBuffer(doc));
     const xml = await zip.file('word/document.xml').async('string');
-    assert.match(xml, /진로컨설팅 강사비 \(26년 10월\) 지급에 관한 사항입니다/);
+    assert.match(xml, /진로컨설팅 강사비 \(/);
+    assert.match(xml, /<w:b\b[^/]*\/>[\s\S]{0,120}26년 10월/);
     assert.match(xml, /강사별 강사비 지급 기준/);
     assert.match(xml, /진로취업중점/);
     assert.match(xml, /서류면접\(일반\)\/인개원경력10년이상/);
+    assert.match(xml, /강은서/);
+    assert.match(xml, /범하나/);
     assert.match(xml, /<w:jc\b[^>]*w:val="center"/);
 });
 
