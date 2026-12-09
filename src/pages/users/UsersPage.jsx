@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import Header from '../../components/layout/Header';
 import Modal from '../../components/common/Modal';
@@ -64,6 +64,26 @@ export default function UsersPage() {
     const consultantUsers = users.filter((u) => u.role === 'consultant');
     const { codes } = useCommonCodes();
     const { registerUser, isTester } = useAuth();
+    const [listSort, setListSort] = useState('name'); // name | created
+
+    const sortedUsers = useMemo(() => {
+        const list = [...users];
+        if (listSort === 'created') {
+            return list.sort((a, b) => {
+                const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+                const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+                if (aTime !== bTime) return aTime - bTime;
+                return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
+            });
+        }
+        return list.sort((a, b) => {
+            const byName = String(a.name || '').localeCompare(String(b.name || ''), 'ko');
+            if (byName) return byName;
+            const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+            const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+            return aTime - bTime;
+        });
+    }, [users, listSort]);
 
     const [newConsultingFeeRows, setNewConsultingFeeRows] = useState([]);
     const [editConsultingFeeRows, setEditConsultingFeeRows] = useState([]);
@@ -402,8 +422,20 @@ export default function UsersPage() {
 
                 {/* Users Table */}
                 <div className="card w-full">
-                    <div className="card-header border-b border-gray-100 bg-gray-50/30">
+                    <div className="card-header border-b border-gray-100 bg-gray-50/30 flex flex-wrap items-center justify-between gap-3">
                         <h3 className="font-semibold text-gray-900">사용자 목록 ({users.length}명)</h3>
+                        <label className="flex items-center gap-2 text-sm text-gray-600">
+                            <span className="whitespace-nowrap">정렬</span>
+                            <select
+                                className="form-select py-1.5 px-2 text-sm min-w-[8.5rem]"
+                                value={listSort}
+                                onChange={(e) => setListSort(e.target.value)}
+                                aria-label="사용자 목록 정렬"
+                            >
+                                <option value="name">이름순</option>
+                                <option value="created">등록순</option>
+                            </select>
+                        </label>
                     </div>
                     <div className="overflow-x-auto">
                         <table className="data-table">
@@ -419,7 +451,7 @@ export default function UsersPage() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {users.length === 0 ? (
+                                {sortedUsers.length === 0 ? (
                                     <tr>
                                         <td colSpan="7">
                                             <div className="empty-state py-20">
@@ -429,7 +461,7 @@ export default function UsersPage() {
                                         </td>
                                     </tr>
                                 ) : (
-                                    users.map(user => (
+                                    sortedUsers.map(user => (
                                         <tr key={user.id}>
                                             <td>
                                                 <div className="flex items-center gap-3">
