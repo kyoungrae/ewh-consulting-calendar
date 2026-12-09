@@ -10,7 +10,10 @@ import {
     bankAccountLines,
     affiliationAddressLines,
     labelValueRow,
+    receiptScheduleRow,
     receiptTable,
+    RECEIPT_BANK_ROW_MIN_HEIGHT,
+    RECEIPT_AFFILIATION_ROW_MIN_HEIGHT,
     loadLogoImage,
     receiptLogoBlock,
     blobDownload,
@@ -56,13 +59,17 @@ function buildReceiptSection(item, profile, logo) {
     const rows = [
         labelValueRow('내       용', item.content),
         labelValueRow('지  급  액', item.paymentLine),
-        labelValueRow('강 의 일 시', item.scheduleLines.length ? item.scheduleLines : ['-']),
+        receiptScheduleRow(item.scheduleLines),
         labelValueRow('장       소', place),
         labelValueRow('성       명\n(고유번호)', `${name}${unique}`),
         labelValueRow('생년월일', formatBirthDate(profile?.birthDate)),
         labelValueRow('핸드폰번호', profile?.tel || '-'),
-        labelValueRow('소속 및 주소', affiliationAddressLines(profile?.affiliation, profile?.address)),
-        labelValueRow('통 장 번 호', bankAccountLines(bank))
+        labelValueRow('소속 및 주소', affiliationAddressLines(profile?.affiliation, profile?.address), {
+            minHeight: RECEIPT_AFFILIATION_ROW_MIN_HEIGHT
+        }),
+        labelValueRow('통 장 번 호', bankAccountLines(bank), {
+            minHeight: RECEIPT_BANK_ROW_MIN_HEIGHT
+        })
     ];
 
     return [

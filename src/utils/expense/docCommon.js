@@ -27,6 +27,10 @@ export const RECEIPT_VALUE_WIDTH = 6600;
 export const RECEIPT_FONT_SIZE = 24;
 /** 행 최소 높이 (twips). 다줄 셀은 줄 수에 맞게 더 키움 */
 export const RECEIPT_ROW_MIN_HEIGHT = 420;
+/** 강의일시 행: 짧은 일정도 비슷한 표 비율이 되도록 최소 높이(약 6줄분) */
+export const RECEIPT_SCHEDULE_ROW_MIN_HEIGHT = 1800;
+export const RECEIPT_BANK_ROW_MIN_HEIGHT = 780;
+export const RECEIPT_AFFILIATION_ROW_MIN_HEIGHT = 560;
 
 /** 영수증: A4 · Word 기본 여백(위 3cm) · 세로 가운데 (1인 1페이지) */
 export const RECEIPT_SECTION = {
@@ -158,26 +162,27 @@ export function labelValueRow(label, value, {
     labelWidth = RECEIPT_LABEL_WIDTH,
     valueWidth = RECEIPT_VALUE_WIDTH,
     minHeight = RECEIPT_ROW_MIN_HEIGHT,
-    fontSize = RECEIPT_FONT_SIZE
+    fontSize = RECEIPT_FONT_SIZE,
+    line = 276
 } = {}) {
     const lines = Array.isArray(value)
         ? value
-        : String(value ?? '-').split('\n').filter((line, index, arr) => line || arr.length === 1);
+        : String(value ?? '-').split('\n').filter((lineText, index, arr) => lineText || arr.length === 1);
     const valueLines = lines.length ? lines : ['-'];
     const labelLines = String(label ?? '').split('\n');
     const rowHeight = Math.max(
         minHeight,
-        valueLines.length * 260 + 100,
+        valueLines.length * Math.round(line * 0.95) + 80,
         labelLines.length * 260 + 100
     );
-    const valueParagraphs = valueLines.map((line) => new Paragraph({
-        spacing: { after: 0, before: 0, line: 276 },
-        children: [run(line || '-', { size: fontSize })]
+    const valueParagraphs = valueLines.map((lineText) => new Paragraph({
+        spacing: { after: 0, before: 0, line, lineRule: 'auto' },
+        children: [run(lineText || '-', { size: fontSize })]
     }));
-    const labelParagraphs = labelLines.map((line) => new Paragraph({
+    const labelParagraphs = labelLines.map((lineText) => new Paragraph({
         alignment: AlignmentType.CENTER,
         spacing: { after: 0, before: 0, line: 276 },
-        children: [run(line, { bold: true, size: fontSize })]
+        children: [run(lineText, { bold: true, size: fontSize })]
     }));
     return new TableRow({
         height: { value: rowHeight, rule: 'atLeast' },
@@ -196,6 +201,31 @@ export function labelValueRow(label, value, {
                 children: valueParagraphs
             })
         ]
+    });
+}
+
+/**
+ * 강의일시 행: 짧은 일정도 최소 높이로 표를 균일하게 유지.
+ * 줄이 많으면 줄간격·글자 크기를 줄여 1페이지에 맞춤.
+ */
+export function receiptScheduleRow(scheduleLines = []) {
+    const lines = scheduleLines.length ? scheduleLines : ['-'];
+    const count = lines.length;
+    let line = 276;
+    let fontSize = RECEIPT_FONT_SIZE;
+    if (count >= 12) {
+        line = 200;
+        fontSize = 20;
+    } else if (count >= 9) {
+        line = 220;
+        fontSize = 22;
+    } else if (count >= 7) {
+        line = 240;
+    }
+    return labelValueRow('강 의 일 시', lines, {
+        minHeight: RECEIPT_SCHEDULE_ROW_MIN_HEIGHT,
+        fontSize,
+        line
     });
 }
 

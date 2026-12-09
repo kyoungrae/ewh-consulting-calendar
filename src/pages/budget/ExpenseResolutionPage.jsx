@@ -173,7 +173,10 @@ function ReceiptPage({ item, programLabel, pageIndex, totalPages }) {
                     <col style={{ width: '72%' }} />
                 </colgroup>
                 <tbody>
-                    {rows.map((row) => (
+                    {rows.map((row) => {
+                        const isSchedule = row.label.includes('강 의 일 시');
+                        const cellMinHeight = isSchedule ? 120 : 36;
+                        return (
                         <tr key={row.label}>
                             <th
                                 style={{
@@ -187,7 +190,7 @@ function ReceiptPage({ item, programLabel, pageIndex, totalPages }) {
                                     verticalAlign: 'middle',
                                     whiteSpace: 'pre-line',
                                     lineHeight: 1.35,
-                                    minHeight: 36
+                                    minHeight: cellMinHeight
                                 }}
                             >
                                 {receiptLabel(row.label)}
@@ -201,7 +204,7 @@ function ReceiptPage({ item, programLabel, pageIndex, totalPages }) {
                                     verticalAlign: 'middle',
                                     lineHeight: 1.55,
                                     wordBreak: 'keep-all',
-                                    minHeight: 36
+                                    minHeight: cellMinHeight
                                 }}
                             >
                                 {Array.isArray(row.value)
@@ -209,7 +212,8 @@ function ReceiptPage({ item, programLabel, pageIndex, totalPages }) {
                                     : row.value}
                             </td>
                         </tr>
-                    ))}
+                        );
+                    })}
                 </tbody>
             </table>
             <div style={{
