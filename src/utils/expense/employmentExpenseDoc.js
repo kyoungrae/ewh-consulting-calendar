@@ -1,4 +1,13 @@
-import { Document, Paragraph, AlignmentType, Table, TableRow, TableCell, WidthType } from 'docx';
+import {
+    Document,
+    Paragraph,
+    AlignmentType,
+    Table,
+    TableRow,
+    TableCell,
+    WidthType,
+    VerticalAlignTable
+} from 'docx';
 import {
     PAGE_MARGIN,
     BORDERS,
@@ -12,6 +21,7 @@ import {
     fileStamp
 } from './docCommon.js';
 import { formatCurrency } from '../expenseFormat.js';
+import { feeCriteriaNameKey } from './employmentFeeCriteria.js';
 
 function blockParagraphs(block, index, { includeDays = true } = {}) {
     const nodes = [
@@ -32,36 +42,68 @@ function blockParagraphs(block, index, { includeDays = true } = {}) {
     return nodes;
 }
 
+function criteriaCell(text, width, { bold = false, rowSpan } = {}) {
+    return new TableCell({
+        borders: BORDERS,
+        width: { size: width, type: WidthType.DXA },
+        verticalAlign: VerticalAlignTable.CENTER,
+        ...(rowSpan ? { rowSpan } : {}),
+        shading: bold ? { fill: 'F3F4F6' } : undefined,
+        children: [new Paragraph({
+            alignment: AlignmentType.CENTER,
+            children: [run(text, { bold, size: 18 })]
+        })]
+    });
+}
+
 function criteriaTable(rows) {
     if (!rows?.length) return [];
     const widths = [3200, 2200, 3800];
     const header = new TableRow({
-        children: ['컨설턴트명', '강사비/세션', '비고'].map((label, index) => new TableCell({
-            borders: BORDERS,
-            width: { size: widths[index], type: WidthType.DXA },
-            shading: { fill: 'F3F4F6' },
-            children: [new Paragraph({
-                alignment: AlignmentType.CENTER,
-                children: [run(label, { bold: true, size: 18 })]
-            })]
-        }))
+        children: ['컨설턴트명', '강사비/세션', '비고'].map((label, index) =>
+            criteriaCell(label, widths[index], { bold: true })
+        )
     });
-    const body = rows.map((row) => new TableRow({
-        children: [
-            row.name,
-            formatCurrency(row.rate),
-            row.remark || ''
-        ].map((value, index) => new TableCell({
-            borders: BORDERS,
-            width: { size: widths[index], type: WidthType.DXA },
-            children: [new Paragraph({
-                alignment: index === 1 ? AlignmentType.RIGHT : AlignmentType.LEFT,
-                children: [run(value, { size: 18 })]
-            })]
-        }))
-    }));
+
+    const body = [];
+    for (let i = 0; i < rows.length; i += 1) {
+        const row = rows[i];
+        const nameKey = feeCriteriaNameKey(row.name);
+        let span = 1;
+        while (
+            i + span < rows.length
+            && feeCriteriaNameKey(rows[i + span].name) === nameKey
+        ) {
+            span += 1;
+        }
+
+        body.push(new TableRow({
+            children: [
+                criteriaCell(row.name, widths[0], { rowSpan: span > 1 ? span : undefined }),
+                criteriaCell(formatCurrency(row.rate), widths[1]),
+                criteriaCell(row.remark || '', widths[2])
+            ]
+        }));
+
+        for (let j = 1; j < span; j += 1) {
+            const next = rows[i + j];
+            body.push(new TableRow({
+                children: [
+                    criteriaCell(formatCurrency(next.rate), widths[1]),
+                    criteriaCell(next.remark || '', widths[2])
+                ]
+            }));
+        }
+        i += span - 1;
+    }
+
     return [
-        new Table({ width: { size: 9200, type: WidthType.DXA }, rows: [header, ...body] })
+        new Table({
+            width: { size: 9200, type: WidthType.DXA },
+            columnWidths: widths,
+            alignment: AlignmentType.CENTER,
+            rows: [header, ...body]
+        })
     ];
 }
 

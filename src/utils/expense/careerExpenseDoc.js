@@ -52,12 +52,17 @@ function criteriaTable(blocks) {
             borders: BORDERS,
             width: { size: widths[index], type: WidthType.DXA },
             children: [new Paragraph({
-                alignment: index === 1 ? AlignmentType.RIGHT : AlignmentType.LEFT,
+                alignment: AlignmentType.CENTER,
                 children: [run(value, { size: 18 })]
             })]
         }))
     }));
-    return [new Table({ width: { size: 9200, type: WidthType.DXA }, rows: [header, ...body] })];
+    return [new Table({
+        width: { size: 9200, type: WidthType.DXA },
+        columnWidths: widths,
+        alignment: AlignmentType.CENTER,
+        rows: [header, ...body]
+    })];
 }
 
 export function buildCareerExpenseDocument(model, { programName = '혁신' } = {}) {
