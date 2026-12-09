@@ -36,6 +36,37 @@ function bankFieldsFromStored(bankAccount, fallbackName = '') {
     };
 }
 
+/** 생년월일: 연도 4자리, 월·일 2자리(YYYY-MM-DD)만 허용 */
+const BIRTH_DATE_MIN = '1900-01-01';
+const BIRTH_DATE_MAX = '2099-12-31';
+
+function sanitizeBirthDate(value) {
+    if (!value) return '';
+    const match = String(value).trim().match(/^(\d+)-(\d{1,2})-(\d{1,2})$/);
+    if (!match) return '';
+    const year = match[1].slice(0, 4);
+    if (year.length !== 4) return '';
+    const month = match[2].padStart(2, '0').slice(-2);
+    const day = match[3].padStart(2, '0').slice(-2);
+    const next = `${year}-${month}-${day}`;
+    if (next < BIRTH_DATE_MIN || next > BIRTH_DATE_MAX) return '';
+    return next;
+}
+
+function BirthDateInput({ value, onChange }) {
+    return (
+        <input
+            type="date"
+            className="form-input"
+            value={value || ''}
+            min={BIRTH_DATE_MIN}
+            max={BIRTH_DATE_MAX}
+            onChange={(e) => onChange(sanitizeBirthDate(e.target.value))}
+            onBlur={(e) => onChange(sanitizeBirthDate(e.target.value))}
+        />
+    );
+}
+
 function formatConsultantFeeSummary(user) {
     if (!user || user.role !== 'consultant') return '—';
     if (Array.isArray(user.consultingFeesByType) && user.consultingFeesByType.length > 0) {
@@ -709,7 +740,10 @@ export default function UsersPage() {
                                         </div>
                                         <div className="form-group mb-0">
                                             <label className="form-label">생년월일</label>
-                                            <input type="date" className="form-input" value={editForm.birthDate} onChange={(e) => setEditForm({ ...editForm, birthDate: e.target.value })} />
+                                            <BirthDateInput
+                                                value={editForm.birthDate}
+                                                onChange={(birthDate) => setEditForm({ ...editForm, birthDate })}
+                                            />
                                         </div>
                                     </div>
                                     <div className="form-group mb-0">
@@ -1055,7 +1089,10 @@ export default function UsersPage() {
                                         </div>
                                         <div className="form-group mb-0">
                                             <label className="form-label">생년월일</label>
-                                            <input type="date" className="form-input" value={newUserForm.birthDate} onChange={(e) => setNewUserForm({ ...newUserForm, birthDate: e.target.value })} />
+                                            <BirthDateInput
+                                                value={newUserForm.birthDate}
+                                                onChange={(birthDate) => setNewUserForm({ ...newUserForm, birthDate })}
+                                            />
                                         </div>
                                     </div>
                                     <div className="form-group mb-0">
