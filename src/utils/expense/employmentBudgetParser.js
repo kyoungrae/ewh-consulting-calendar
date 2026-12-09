@@ -12,6 +12,11 @@ import {
     compact
 } from './excelCommon.js';
 import { indexConsultantMasters } from './consultantMaster.js';
+import {
+    feeCriteriaNameKey,
+    sortFeeCriteriaRows,
+    toFeeCriteriaRow
+} from './employmentFeeCriteria.js';
 
 const ATTENDANCE_ALIASES = {
     no: ['번호', 'no', '연번'],
@@ -121,30 +126,39 @@ export function parseEmploymentBudgetWorkbook(buffer, masters = []) {
     const rateCriteria = [];
     const pushCriteria = (payments, defaultRemark) => {
         for (const payment of payments.values()) {
-            const master = mastersByName.get(normalizeName(payment.displayName));
-            rateCriteria.push({
+            const master = mastersByName.get(normalizeName(payment.displayName))
+                || mastersByName.get(feeCriteriaNameKey(payment.displayName));
+            rateCriteria.push(toFeeCriteriaRow({
                 name: master?.name || payment.displayName,
                 rate: payment.rate,
-                remark: master?.remark || defaultRemark
-            });
+                fallbackRemark: master?.remark || defaultRemark
+            }));
         }
     };
     pushCriteria(buckets.interview.payments, '서류면접(일반)');
     // 첨삭 지급표는 국문/영문 공용 → 세션 언어로 비고를 보강
     const correctionLangByName = new Map();
-    for (const block of correctionKorean) correctionLangByName.set(block.consultant, '서면첨삭(국문)');
-    for (const block of correctionEnglish) correctionLangByName.set(block.consultant, '서면첨삭(영문)');
-    for (const payment of buckets.correctionKorean.payments.values()) {
-        const key = normalizeName(payment.displayName);
-        const master = mastersByName.get(key);
-        const remark = correctionLangByName.get(key)
-            || (payment.rate >= 25000 ? '서면첨삭(영문)' : '서면첨삭(국문)');
-        rateCriteria.push({
-            name: master?.name || payment.displayName,
-            rate: payment.rate,
-            remark: master?.remark || remark
-        });
+    for (const block of correctionKorean) {
+        correctionLangByName.set(feeCriteriaNameKey(block.consultant), '서면첨삭(국문)');
     }
+    for (const block of correctionEnglish) {
+        correctionLangByName.set(feeCriteriaNameKey(block.consultant), '서면첨삭(영문)');
+    }
+    for (const payment of buckets.correctionKorean.payments.values()) {
+        const key = feeCriteriaNameKey(payment.displayName);
+        const master = mastersByName.get(normalizeName(payment.displayName))
+            || mastersByName.get(key);
+        const rate = payment.rate;
+        rateCriteria.push(toFeeCriteriaRow({
+            name: master?.name || payment.displayName,
+            rate,
+            fallbackRemark: master?.remark
+                || correctionLangByName.get(key)
+                || (rate >= 25000 ? '서면첨삭(영문)' : '서면첨삭(국문)')
+        }));
+    }
+
+    const sortedRateCriteria = sortFeeCriteriaRows(rateCriteria);
 
     const all = [...interviewBlocks, ...correctionKorean, ...correctionEnglish];
     return {
@@ -156,7 +170,7 @@ export function parseEmploymentBudgetWorkbook(buffer, masters = []) {
             korean: correctionKorean,
             english: correctionEnglish
         },
-        rateCriteria,
+        rateCriteria: sortedRateCriteria,
         sessionCount: all.reduce((sum, block) => sum + block.sessionCount, 0),
         totalAmount: all.reduce((sum, block) => sum + block.amount, 0)
     };

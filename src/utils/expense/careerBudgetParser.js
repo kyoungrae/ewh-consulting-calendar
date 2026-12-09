@@ -11,6 +11,11 @@ import {
     normalizeName
 } from './excelCommon.js';
 import { indexConsultantMasters } from './consultantMaster.js';
+import {
+    feeCriteriaNameKey,
+    sortFeeCriteriaRows,
+    toFeeCriteriaRow
+} from './employmentFeeCriteria.js';
 
 const ATTENDANCE_ALIASES = {
     no: ['no', '번호', '연번'],
@@ -77,7 +82,26 @@ export function parseCareerBudgetWorkbook(buffer, masters = []) {
     const interviewBlocks = buildConsultantBlocks(allSessions, paymentRates, mastersByName, {
         kind: 'interview',
         remark: '진로개발'
+    }).map((block) => {
+        const row = toFeeCriteriaRow({
+            name: block.displayName,
+            rate: block.rate,
+            fallbackRemark: block.remark || '진로개발'
+        });
+        return { ...block, remark: row.remark };
     });
+
+    const rateCriteria = sortFeeCriteriaRows(
+        Array.from(paymentRates.values()).map((payment) => {
+            const master = mastersByName.get(normalizeName(payment.displayName))
+                || mastersByName.get(feeCriteriaNameKey(payment.displayName));
+            return toFeeCriteriaRow({
+                name: master?.name || payment.displayName,
+                rate: payment.rate,
+                fallbackRemark: master?.remark || '진로개발'
+            });
+        })
+    );
 
     return {
         kind: 'career',
@@ -85,6 +109,7 @@ export function parseCareerBudgetWorkbook(buffer, masters = []) {
         periodLabel: yearMonth?.label || '',
         interviewBlocks,
         correctionBlocks: { korean: [], english: [] },
+        rateCriteria,
         sessionCount: interviewBlocks.reduce((sum, block) => sum + block.sessionCount, 0),
         totalAmount: interviewBlocks.reduce((sum, block) => sum + block.amount, 0)
     };
@@ -97,6 +122,7 @@ export function emptyCareerModel(periodLabel = '') {
         periodLabel,
         interviewBlocks: [],
         correctionBlocks: { korean: [], english: [] },
+        rateCriteria: [],
         sessionCount: 0,
         totalAmount: 0
     };
@@ -132,12 +158,27 @@ export function mergeCareerModels(models) {
         }
     }
     const interviewBlocks = Array.from(map.values()).sort((a, b) => a.displayName.localeCompare(b.displayName, 'ko'));
+    const rateCriteria = sortFeeCriteriaRows(
+        interviewBlocks.map((block) => toFeeCriteriaRow({
+            name: block.displayName,
+            rate: block.rate,
+            fallbackRemark: block.remark || '진로개발'
+        }))
+    );
     return {
         kind: 'career',
         yearMonth: periodLabel,
         periodLabel,
-        interviewBlocks,
+        interviewBlocks: interviewBlocks.map((block) => {
+            const row = toFeeCriteriaRow({
+                name: block.displayName,
+                rate: block.rate,
+                fallbackRemark: block.remark || '진로개발'
+            });
+            return { ...block, remark: row.remark };
+        }),
         correctionBlocks: { korean: [], english: [] },
+        rateCriteria,
         sessionCount: interviewBlocks.reduce((sum, block) => sum + block.sessionCount, 0),
         totalAmount: interviewBlocks.reduce((sum, block) => sum + block.amount, 0)
     };

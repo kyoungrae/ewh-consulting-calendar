@@ -116,6 +116,18 @@ export function periodMonthLabel(periodLabel = '') {
     return `${match[1]}년 ${Number(match[2])}월`;
 }
 
+/** 상세내용 도입 문장 — 연·월만 볼드 */
+export function detailIntroParagraph(prefix, monthLabel, suffix, { size = 22, spacing = { after: 160 } } = {}) {
+    return new Paragraph({
+        spacing,
+        children: [
+            run(prefix, { size }),
+            run(monthLabel, { bold: true, size }),
+            run(suffix, { size })
+        ]
+    });
+}
+
 /** 26.10 -> 26년 10/1~10/31 */
 export function periodRangeLabel(periodLabel = '') {
     const match = String(periodLabel).match(/(\d{2})\.(\d{1,2})/);
