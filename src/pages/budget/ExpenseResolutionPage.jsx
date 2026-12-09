@@ -213,7 +213,8 @@ function ReceiptPage({ item, programLabel, pageIndex, totalPages }) {
                 </tbody>
             </table>
             <div style={{
-                paddingTop: 28,
+                paddingTop: 36,
+                marginTop: 18,
                 width: '100%',
                 display: 'flex',
                 justifyContent: 'center',

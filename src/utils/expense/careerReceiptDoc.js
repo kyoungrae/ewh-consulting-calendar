@@ -12,7 +12,7 @@ import {
     labelValueRow,
     receiptTable,
     loadLogoImage,
-    logoParagraph,
+    receiptLogoBlock,
     blobDownload,
     fileStamp
 } from './docCommon.js';
@@ -69,7 +69,7 @@ function buildReceiptSection(item, profile, logo) {
         ...receiptHeading('[진로컨설팅]'),
         ...warning,
         receiptTable(rows),
-        logoParagraph(logo)
+        ...receiptLogoBlock(logo)
     ];
 }
 

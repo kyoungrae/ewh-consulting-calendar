@@ -239,9 +239,20 @@ export async function loadLogoImage() {
 export function logoParagraph(image) {
     return new Paragraph({
         alignment: AlignmentType.CENTER,
-        spacing: { before: 360, after: 0 },
+        spacing: { before: 0, after: 0 },
         children: [image]
     });
+}
+
+/** 표 아래 한 줄 띄운 뒤 로고 */
+export function receiptLogoBlock(image) {
+    return [
+        new Paragraph({
+            spacing: { before: 0, after: 0, line: 276, lineRule: 'auto' },
+            children: [run('')]
+        }),
+        logoParagraph(image)
+    ];
 }
 
 export async function blobDownload(doc, fileName) {
